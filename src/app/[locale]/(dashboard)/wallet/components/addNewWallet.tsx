@@ -1,12 +1,43 @@
-// @ts-nocheck
 "use client";
-// @ts-nocheck
 
-import React, { useEffect, useState } from "react";
-import { Modal, Form, Input, Select, Button, Radio, notification } from "antd";
-import { InfoCircleOutlined } from "@ant-design/icons";
+import { Button, Form, Input, Modal, Radio, Select, notification } from "antd";
+import { useState } from "react";
 
 const { Option } = Select;
+
+export type ParentWalletOption = {
+  id: number;
+  name: string;
+  currency: string;
+};
+
+export type NewWalletData = {
+  id: number;
+  name: string;
+  type: string;
+  currency: string;
+  balance: number;
+  children?: unknown[];
+  parentId: number | null;
+};
+
+type WalletFormValues = {
+  walletType: "parent" | "child";
+  name: string;
+  currency?: string;
+  initialBalance?: string;
+  group: string;
+  parentId?: number;
+};
+
+type AddWalletFormProps = {
+  open: boolean;
+  parentOptions?: ParentWalletOption[];
+  onClose?: () => void;
+  onSuccess?: (wallet: NewWalletData) => void;
+  onAddWallet?: (wallet: NewWalletData) => void;
+  onAddChild?: (wallet: NewWalletData) => void;
+};
 
 const AddWalletForm = ({
   open,
@@ -15,25 +46,19 @@ const AddWalletForm = ({
   onSuccess,
   onAddWallet,
   onAddChild,
-}) => {
-  const [form] = Form.useForm();
+}: AddWalletFormProps) => {
+  const [form] = Form.useForm<WalletFormValues>();
 
-  // ✅ Notification Hook
   const [api, contextHolder] = notification.useNotification();
   const [loading, setLoading] = useState(false);
-  const [walletType, setWalletType] = useState("parent");
+  const walletType = Form.useWatch("walletType", form) ?? "parent";
 
-  useEffect(() => {
-  if (!open) {
+  const handleClose = () => {
     form.resetFields();
-    setWalletType("parent");
-  }
-}, [open]);
+    onClose?.();
+  };
 
-  // ============================
-  // 🔔 Notification Helpers
-  // ============================
-  const notifySuccess = (msg) => {
+  const notifySuccess = (msg: string) => {
     api.open({
       title: "Success",
       description: msg,
@@ -42,7 +67,7 @@ const AddWalletForm = ({
     });
   };
 
-  const notifyError = (msg) => {
+  const notifyError = (msg: string) => {
     api.open({
       title: "Error",
       description: msg,
@@ -51,44 +76,40 @@ const AddWalletForm = ({
     });
   };
 
-  // ============================
-  // 📌 Submit Handler
-  // ============================
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-const walletData = {
-  id: Date.now(),
-  name: values.name,
-  type: values.group,
-  currency: walletType === "parent"
-    ? values.currency
-    : parentOptions.find(p => p.id === values.parentId)?.currency || "USD",
-  balance: walletType === "child" ? Number(values.initialBalance) : 0,
-  children: walletType === "parent" ? [] : undefined,
-  parentId: walletType === "child" ? values.parentId : null,
-};
+      const walletData: NewWalletData = {
+        id: Date.now(),
+        name: values.name,
+        type: values.group,
+        currency:
+          walletType === "parent"
+            ? (values.currency ?? "USD")
+            : (parentOptions.find((p) => p.id === values.parentId)?.currency ??
+              "USD"),
+        balance: walletType === "child" ? Number(values.initialBalance) : 0,
+        children: walletType === "parent" ? [] : undefined,
+        parentId: walletType === "child" ? (values.parentId ?? null) : null,
+      };
 
       setLoading(true);
       // TODO: Replace with real API call to create wallet
-      // Example: const response = await api.post('/wallets', walletData);
-      // Then call onAddWallet(response.data) or onAddChild(response.data)
-      await new Promise((res) => setTimeout(res, 500)); // simulate API
+      await new Promise((res) => setTimeout(res, 500));
 
-    if (walletType === "parent") {
-  onAddWallet?.(walletData);
-} else {
-  onAddChild?.(walletData);
-}
+      if (walletType === "parent") {
+        onAddWallet?.(walletData);
+      } else {
+        onAddChild?.(walletData);
+      }
 
       notifySuccess(
-        `${walletType === "parent" ? "Parent" : "Child"} wallet created successfully`
+        `${walletType === "parent" ? "Parent" : "Child"} wallet created successfully`,
       );
 
       form.resetFields();
-      setWalletType("parent");
       onSuccess?.(walletData);
-      onClose?.();
+      handleClose();
     } catch (err) {
       console.error(err);
       notifyError("Please check the form fields");
@@ -104,10 +125,10 @@ const walletData = {
       <Modal
         title="Add Wallet"
         open={open}
-        onCancel={onClose}
+        onCancel={handleClose}
         destroyOnClose
         footer={[
-          <Button key="cancel" onClick={onClose}>
+          <Button key="cancel" onClick={handleClose}>
             Cancel
           </Button>,
           <Button
@@ -116,24 +137,24 @@ const walletData = {
             loading={loading}
             onClick={handleSubmit}
           >
-            {walletType === "parent" ? "Create Parent Wallet" : "Create Child Wallet"}
+            {walletType === "parent"
+              ? "Create Parent Wallet"
+              : "Create Child Wallet"}
           </Button>,
         ]}
       >
-        <Form layout="vertical" form={form}>
-          {/* Wallet Type */}
-          <Form.Item name="walletType" initialValue="parent">
-            <Radio.Group
-              onChange={(e) => setWalletType(e.target.value)}
-              optionType="button"
-              buttonStyle="solid"
-            >
+        <Form
+          layout="vertical"
+          form={form}
+          initialValues={{ walletType: "parent" }}
+        >
+          <Form.Item name="walletType">
+            <Radio.Group optionType="button" buttonStyle="solid">
               <Radio.Button value="parent">Parent</Radio.Button>
               <Radio.Button value="child">Child</Radio.Button>
             </Radio.Group>
           </Form.Item>
 
-          {/* Name */}
           <Form.Item
             name="name"
             label="Wallet Name"
@@ -142,9 +163,12 @@ const walletData = {
             <Input />
           </Form.Item>
 
-          {/* Currency */}
           {walletType === "parent" && (
-            <Form.Item name="currency" label="Currency" rules={[{ required: true }]}>
+            <Form.Item
+              name="currency"
+              label="Currency"
+              rules={[{ required: true }]}
+            >
               <Select>
                 <Option value="USD">USD</Option>
                 <Option value="AFN">AFN</Option>
@@ -152,7 +176,6 @@ const walletData = {
             </Form.Item>
           )}
 
-          {/* Initial Balance */}
           {walletType === "child" && (
             <Form.Item
               name="initialBalance"
@@ -163,17 +186,23 @@ const walletData = {
             </Form.Item>
           )}
 
-          {/* Group */}
-          <Form.Item name="group" label="Account Group" rules={[{ required: true }]}>
+          <Form.Item
+            name="group"
+            label="Account Group"
+            rules={[{ required: true }]}
+          >
             <Select>
               <Option value="Cash">Cash</Option>
               <Option value="Bank">Bank</Option>
             </Select>
           </Form.Item>
 
-          {/* Parent Selection */}
           {walletType === "child" && (
-            <Form.Item name="parentId" label="Parent Wallet" rules={[{ required: true }]}>
+            <Form.Item
+              name="parentId"
+              label="Parent Wallet"
+              rules={[{ required: true }]}
+            >
               <Select>
                 {parentOptions.map((p) => (
                   <Option key={p.id} value={p.id}>

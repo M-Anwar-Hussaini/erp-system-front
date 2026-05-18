@@ -1,29 +1,28 @@
-// @ts-nocheck
 "use client";
-// @ts-nocheck
 
-import React, { useState } from "react";
-import {
-  Layout,
-  Tabs,
-  ConfigProvider,
-  theme,
-  Card,
-  Button,
-  Tour,
-  Tooltip,
-  Popover,
-} from "antd";
-import { InfoCircleOutlined } from "@ant-design/icons";
-import OverviewPage from "@/features/home/pages/overView";
-import { useAppTranslations } from "@/hooks/use-app-translations";
 import BalanceSheetPage from "@/features/home/pages/balancesheet";
-import ProfitAndLoss from "@/features/home/pages/ProfitandLoss";
-import TrialBalance from "@/features/home/pages/trialBalance";
+import ChartOfAccounts from "@/features/home/pages/chartOfAccount";
 import CashFlowWidgets from "@/features/home/pages/chashFlow";
 import FinancialYearComponent from "@/features/home/pages/financialYear";
-import ChartOfAccounts from "@/features/home/pages/chartOfAccount";
+import OverviewPage from "@/features/home/pages/overView";
+import ProfitAndLoss from "@/features/home/pages/ProfitandLoss";
+import TrialBalance from "@/features/home/pages/trialBalance";
+import { useAppTranslations } from "@/hooks/use-app-translations";
+import { InfoCircleOutlined } from "@ant-design/icons";
+import {
+  Button,
+  ConfigProvider,
+  Layout,
+  Popover,
+  Tabs,
+  Tooltip,
+  Tour,
+} from "antd";
 import { Content } from "antd/es/layout/layout";
+import { useState } from "react";
+
+const getTourTarget = (selector: string) => (): HTMLElement =>
+  (document.querySelector(selector) ?? document.body) as HTMLElement;
 
 /* ===================================================== */
 /* ======================= APP ========================== */
@@ -33,10 +32,6 @@ export default function FinancialReports() {
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [activeKey, setActiveKey] = useState("overview");
   const { darkmode } = useAppTranslations();
-
-  const {
-    token: { borderRadiusLG },
-  } = theme.useToken();
 
   const tabs = [
     {
@@ -122,35 +117,35 @@ export default function FinancialReports() {
       title: "Overview",
       description:
         "High-level financial summary including KPIs, revenue, expenses, and net result.",
-      target: () => document.querySelector("#overview-tab"),
+      target: getTourTarget("#overview-tab"),
     },
     {
       title: "Balance Sheet",
       description:
         "Statement of financial position showing Assets, Liabilities, and Equity.",
-      target: () => document.querySelector("#balance-sheet-tab"),
+      target: getTourTarget("#balance-sheet-tab"),
     },
     {
       title: "Profit & Loss (P&L)",
       description:
         "Income statement summarizing revenue, cost of sales, and net profit.",
-      target: () => document.querySelector("#profit-loss-tab"),
+      target: getTourTarget("#profit-loss-tab"),
     },
     {
       title: "Trial Balance",
       description:
         "Verification report ensuring total debits equal total credits.",
-      target: () => document.querySelector("#trial-balance-tab"),
+      target: getTourTarget("#trial-balance-tab"),
     },
     {
       title: "Cash Flow",
       description: "Tracks operating, investing, and financing cash movements.",
-      target: () => document.querySelector("#cash-flow-tab"),
+      target: getTourTarget("#cash-flow-tab"),
     },
     {
       title: "Financial Year",
       description: "Manage fiscal periods and reporting boundaries.",
-      target: () => document.querySelector("#financial-year-tab"),
+      target: getTourTarget("#financial-year-tab"),
     },
   ];
 

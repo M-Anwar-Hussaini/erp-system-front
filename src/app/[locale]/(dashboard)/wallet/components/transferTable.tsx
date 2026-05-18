@@ -41,8 +41,8 @@ const TransferTable = ({ transactions = [], loading = false }) => {
           s === "Approved" || s === "Completed"
             ? "green"
             : s === "Pending"
-            ? "orange"
-            : "red";
+              ? "orange"
+              : "red";
         return <Tag color={color}>{s}</Tag>;
       },
     },
